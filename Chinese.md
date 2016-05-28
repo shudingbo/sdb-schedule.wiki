@@ -1,7 +1,7 @@
 # 简洁计划任务框架
 ## 安装
 
-Using npm:
+使用 npm:
 
     $ npm install sdb-schedule
 
@@ -39,9 +39,9 @@ To run the tests:
 
 All job defined in **schedules** fields, each job define as json object,must have 3 fields:(cron,fun and switch).
 
-  - **cron** , define job cron string.
-  - **fun**  , is the node function module, called when the time of arrival
-  - **switch**, switch,told sdb-schedules on/off this job
+* **cron** , define job cron string.
+* **fun**  , is the node function module, called when the time of arrival
+* **switch**, switch,told sdb-schedules on/off this job
 
 The cron format consists of:
 ```
@@ -67,7 +67,7 @@ implementations should work just fine.
 I am schedule framework, have two part:Frame and JobPlugin.
 
  - **Frame**, admin the Job Plugin.
- - **Job Plugin **, Implement the schedule Job work.
+ - **Job Plugin**, Implement the schedule Job work.
 
  Work flow like this:
 
@@ -77,21 +77,21 @@ I am schedule framework, have two part:Frame and JobPlugin.
  1. `app.stop();`  Stop work.
 
 ### Frame
- [run()](#idFunRun), start schedules.
- [stop()](#idFunStop), stop schedules.
- [updateJob(name,scCfg)](#idFunUpdateJob), add/update schedule job.
- [runJob(name)](#idFunRunJob), run job by name.
- [stopJob(name)](#idFunStopJob), stop job by name.
+ * [run()](#idFunRun), 启动计划任务.
+ * [stop()](#idFunStop), 停止计划任务.
+ * [updateJob(name,scCfg)](#idFunUpdateJob), 添加/更新计划任务。
+ * [runJob(name)](#idFunRunJob), 运行指定名称的计划任务。
+ * [stopJob(name)](#idFunStopJob), 停止指定名称的计划任务。
 
-####<span id="idFunRun">run</span>####
-Run all job that *switch* is `true`.  
-No parames.
+####run####
+运行所有的计划任务，如果计划任务开关 *switch* 是 `true`。  
+没有参数。
 
-####<span id="idFunStop">stop</span>####
-Stop all job.
-No parames.
+####stop####
+停止所有的计划任务。
+没有参数。
 
-####<span id="idFunUpdateJob">updateJob</span>####
+####updateJob####
 `updateJob(name,scCfg )`
 
  - **name**, Job's name, string.
@@ -103,13 +103,13 @@ No parames.
         "switch":true|false
     }
 ```
- Update Job，
- - If cron or fun has change,and the job is running,then restart job.
- - If job not run,only change the config.
- - If job not exist, add new job,but can't run it ,you must manual run it( call runJob );
+ 更新计划任务：
+ - 如果 **cron** 或者 **fun** 有变化，并且 任务正在运行，将会重启任务。
+ - 如果任务没有运行，只是更新配置。
+ - 如果任务不存在，则添加一个新的计划任务，但是不会启动它，如果你需要启动它，你必须手动通过调用 runJob接口函数来进行。
 
 
-####<span id="idFunRunJob">runJob</span>####
+####runJob####
 `runJob(name)`
 
  - **name**, Job's name, string.
@@ -123,9 +123,9 @@ No parames.
 Job Plugin,is node module, export as function has three parames.
 `module.exports = function(sc,job,isStop){}`
 
- - ** sc **, instance of sdb-schedule, you can call function
- - ** job **, this job info
- - ** isStop **, true means this is stop callback,you can clear resource and so on.
+ - **sc**, instance of sdb-schedule, you can call function
+ - **job**, this job info
+ - **isStop**, true means this is stop callback,you can clear resource and so on.
 
 The following is a complete example, example demonstrates the following features:
 
@@ -166,7 +166,7 @@ function stop(sc,job)
 
 ```
 
-## Copyright and license
+## 版权和声明
 
 Copyright 2016+ shudingbo
 
