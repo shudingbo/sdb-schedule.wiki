@@ -1,7 +1,10 @@
 # 简洁计划任务框架
+
+![Setting][idSet]
+
 ## 安装
 
-使用 npm:
+Using npm:
 
     $ npm install sdb-schedule
 
@@ -16,9 +19,30 @@ To run the tests:
  - 可以在执行中，动态控制计划任务的开/关/更新
  - 任务的配置脚本可以放在系统任意位置。
 
-## 配置
+## APP(UI)
+现在我们实现了一个APP [sdb-schedule-ui],用于管理schedule( 只支持 redis drv ),你可以在这里下载 [download].
+- 基于 Eletron 实现
 
-  配置文件是一个json格式的文件，定义了每个计划任务，结构大致如下:
+### 更新记录
+#### 1.0.8
+- 实现功能 #4,可以单独编辑Job的配置
+
+#### 1.0.6
+修复 #1
+
+#### 1.0.5
+修复 使用RedisDrv时，Job启动计时记录不正确的问题。
+
+#### 1.0.4
+实现 Redisdrv(redis 配置文件管理模块)，使用[node-redis]。
+
+#### 1.0.3
+重构代码，独立配置文件管理为单独的模块。现在能够更容易支持多个类型的配置文件管理。例如 使用 File/Redis/sql Server 存储管理计划任务的配置文件。
+ - 增加 文件类型(FileDrv.js) 配置文件管理模块。
+
+## 配置 及 配置 管理
+### 配置文件
+  配置文件采用json格式，定义了每个计划任务，结构大致如下:
 
 ```javascript
 {
@@ -37,11 +61,11 @@ To run the tests:
 }
 ```
 
-All job defined in **schedules** fields, each job define as json object,must have 3 fields:(cron,fun and switch).
+所有的工作任务在**schedules**域进行定义，每一个任务都有一个json对象定义，必须包含下面3个域(cron，fun和switch)。
 
-* **cron** , define job cron string.
-* **fun**  , is the node function module, called when the time of arrival
-* **switch**, switch,told sdb-schedules on/off this job
+  - **cron** , 定义任务的 cron 格式的字符串。
+  - **fun**  , 是一个nodejs函数模块，在计划任务触发时调用。
+  - **switch**, 开关,告诉 sdb-schedules 是开还是关。
 
 The cron format consists of:
 ```
@@ -63,35 +87,68 @@ implementations should work just fine.
 
 [cron-parser] is used to parse crontab instructions.
 
+### 配置文件管理
+自1.0.3版本起，配置文件管理作为了单独的模块，现在缺省提供了 文件类配置文件管理模块(FileDrv)，您可以根据需求扩展配置文件管理模块，例如使用redis 管理配置模块。
+我们可以在创建sdb-schedule时通过传入参数，指定使用的配置管理模块：
+
+```javascript
+var app = sc({ 
+				'cfg_drv':'filedrv.js',
+				'cfg_opt':{
+					'cfgFile':"./config.json"
+				}
+			});
+```
+ - **cfg_drv**，指定使用的配置文件管理模块；
+ - **cfg_opt**，指定配置文件管理模块的参数，会在构造配置文件管理模块式，作为参数传入。
+
+#### FileDrv ( File Configuration Manager Module)
+Using file manager the configuration. 
+
+cfg_opt:
+ - **cfgFile**,Config file path;
+
+
+#### RedisDrv ( Redis Configuration Manager Module)
+Using Redis manager the configuration.
+
+cfg_opt:
+ - **host**, redis server's host;
+ - **port**, redis server's port;
+ - **keyPre**, redis key's pre;
+ - **checkInterval**, check config interval, mill sec;
+
+
 ## API
 I am schedule framework, have two part:Frame and JobPlugin.
 
- - **Frame**, admin the Job Plugin.
- - **Job Plugin**, Implement the schedule Job work.
+ - **[Frame](#frame)**, admin the Job Plugin.
+ - **[Job Plugin](#jobplugin)**, Implement the schedule Job work.
 
  Work flow like this:
 
  1. `var sc = require("sdb-schedule"); `  Require module sdb-schedules.
- 1. `var app = sc( './config.json');` Construct sc object and give her ths config file path.
+ 1. `var app = sc( { 'cfg_drv':'filedrv.js','cfg_opt':{} });` Construct sc object and give her ths config file path.
  1. `app.run();` Call run() start work.
  1. `app.stop();`  Stop work.
 
 ### Frame
- * [run()](#idFunRun), 启动计划任务.
- * [stop()](#idFunStop), 停止计划任务.
- * [updateJob(name,scCfg)](#idFunUpdateJob), 添加/更新计划任务。
- * [runJob(name)](#idFunRunJob), 运行指定名称的计划任务。
- * [stopJob(name)](#idFunStopJob), 停止指定名称的计划任务。
+ - [run()](#run), 启动计划任务管理.
+ - [stop()](#stop), 停止计划任务管理.
+ - [updateJob(name,scCfg)](#updatejob), add/update schedule job.
+ - [runJob(name)](#runjob), 运行指定名称的工作任务.
+ - [stopJob(name)](#stopjob), 停止指定名称的工作任务.
+ - [getConfig(name)](#getConfig), 获取名称的工作任务的配置.
 
-####run####
-运行所有的计划任务，如果计划任务开关 *switch* 是 `true`。  
-没有参数。
+#### Run
+Run all job that *switch* is `true`.  
+No parames.
 
-####stop####
-停止所有的计划任务。
-没有参数。
+#### stop
+Stop all job.
+No parames.
 
-####updateJob####
+#### updateJob
 `updateJob(name,scCfg )`
 
  - **name**, Job's name, string.
@@ -103,41 +160,48 @@ I am schedule framework, have two part:Frame and JobPlugin.
         "switch":true|false
     }
 ```
- 更新计划任务：
- - 如果 **cron** 或者 **fun** 有变化，并且 任务正在运行，将会重启任务。
- - 如果任务没有运行，只是更新配置。
- - 如果任务不存在，则添加一个新的计划任务，但是不会启动它，如果你需要启动它，你必须手动通过调用 runJob接口函数来进行。
+ Update Job，
+ - If cron or fun has change,and the job is running,then restart job.
+ - If job not run,only change the config.
+ - If job not exist, add new job,but can't run it ,you must manual run it( call runJob );
 
 
-####runJob####
+#### runJob
 `runJob(name)`
 
  - **name**, Job's name, string.
 
-####<span id="idFunStopJob">stopJob</span>####
+#### stopJob
 `stopJob(name)`
 
  - **name**, Job's name, string.
 
-### Job Plugin
-Job Plugin,is node module, export as function has three parames.
+#### getConfig
+`getConfig(name)`
+
+ - **name**, Job's name, string.
+ - **return**, json's format object.
+
+### JobPlugin
+Job Plugin,是一个单独的node模块，直接作为函数导出，必须包含三个参数：
 `module.exports = function(sc,job,isStop){}`
 
- - **sc**, instance of sdb-schedule, you can call function
- - **job**, this job info
- - **isStop**, true means this is stop callback,you can clear resource and so on.
+ - **sc**, sdb-schedule 对象实例，你可以通过它调用 提供的相关函数；
+ - **job**, json对象，当前任务的相关信息；
+ - **isStop**, boolean类型，true 表示是任务停止启动的回调；false 表示是任务运行的回调.
+ - ***return 'msg string'***, 字符串，函数可以返回一个字符串，用于标记任务执行的具体情况。 如果使用了 RedisDrv 配置管理器R，这个消息将会被记录到redis，您可以通过查询redis，检测任务具体的执行信息。
 
-The following is a complete example, example demonstrates the following features:
+下面是一个完整的例子，例子说明了下列特色：
 
- - Dynamically change the task properties
- - Stop the task
+ - 动态改变任务属性
+ - 自己停止自己
 
 ```javascript
 module.exports = function(sc,job,isStop){
 	if( isStop === true ){
-		stop( sc,job );
+		return stop( sc,job );
 	}else{
-		run( sc,job );
+		return run( sc,job );
 	}
 };
 
@@ -157,20 +221,24 @@ function run( sc,job)
 			"switch":true
 		});
 	}
+
+    return 'Run OK';
 }
 
 function stop(sc,job)
 {
 	console.log( 'stop ' + 20002222 );
+    return;
 }
 
 ```
 
-## 版权和声明
+## Copyright and license
 
 Copyright 2016+ shudingbo
 
 Licensed under the **[MIT License]**.
 
 [node-schedule]: https://github.com/node-schedule/node-schedule
+[node-redis]:https://github.com/NodeRedis/node_redis
 [cron-parser]: https://github.com/harrisiirak/cron-parser
